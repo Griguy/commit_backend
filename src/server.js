@@ -10,9 +10,9 @@ const pool = new Pool({
   database: process.env.DB_NAME || 'labcommit',
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  // RDS terminates TLS with an AWS-issued CA that isn't in the container's trust
-  // store by default; verifying against it is out of scope for this lab, so we
-  // keep the connection encrypted but skip chain verification.
+  // RDS terminates TLS with an AWS-issued CA that isn't in the container's
+  // trust store by default, so we keep the connection encrypted but skip
+  // chain verification rather than bundling the RDS CA bundle.
   ssl: process.env.DB_SSL === 'false' ? false : { rejectUnauthorized: false },
   max: 5,
 });
@@ -49,9 +49,8 @@ app.get('/readyz', async (_req, res) => {
   }
 });
 
-// nextval() is a SELECT expression, so this satisfies "execute a SELECT
-// query" while also giving the frontend a value that visibly changes on
-// every poll, which is otherwise hard to demonstrate with a static row.
+// nextval() reads as a SELECT while still giving the frontend a value that
+// visibly changes on every poll, instead of a static row.
 app.get('/api/value', async (_req, res) => {
   try {
     const result = await pool.query("SELECT nextval('demo_value_seq') AS value");
